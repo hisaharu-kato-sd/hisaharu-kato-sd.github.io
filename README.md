@@ -15,11 +15,12 @@ GitHub Pages（https://hisaharu-kato-sd.github.io/）で公開しているリポ
 ├── index.html               # トップページ（ムードメーターへのリンク）
 └── mood-meter-app/
     ├── index.html           # 旧URL。Vercel版へリダイレクト
-    └── dist/index.html      # 旧URL。Vercel版へリダイレクト
+    ├── dist/index.html      # 旧URL。Vercel版へリダイレクト
+    └── tmp/                 # Vercel移行前のソース一式（退避用）
 ```
 
 - ムードメーターはVercelへ移行済みです。GitHub Pages側の旧URL（`/mood-meter-app/`、`/mood-meter-app/dist/`）は、Vercel版へリダイレクトします。
-- ムードメーターのソースはこのリポジトリにはありません（Vercel側で管理）。
+- `mood-meter-app/tmp/` は移行前のソースを退避したものです。詳細は [mood-meter-app/tmp/README.md](mood-meter-app/tmp/README.md) を参照してください。
 
 ## デプロイ
 
