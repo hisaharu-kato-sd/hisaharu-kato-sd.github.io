@@ -1,5 +1,40 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, Copy } from 'lucide-react';
 import { CalculateAverage, CalculateStandardDeviation } from './ui/common';
+
+const escapeHtml = (text) =>
+  String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+// 書式付き(HTML)とプレーンテキストの両方をクリップボードに書き込む
+const copyRichText = async (html, plain) => {
+  if (navigator.clipboard && window.ClipboardItem) {
+    const item = new ClipboardItem({
+      'text/html': new Blob([html], { type: 'text/html' }),
+      'text/plain': new Blob([plain], { type: 'text/plain' }),
+    });
+    await navigator.clipboard.write([item]);
+    return;
+  }
+
+  // ClipboardItem非対応ブラウザ向けのフォールバック
+  const handleCopy = (event) => {
+    event.clipboardData.setData('text/html', html);
+    event.clipboardData.setData('text/plain', plain);
+    event.preventDefault();
+  };
+  document.addEventListener('copy', handleCopy);
+  try {
+    if (!document.execCommand('copy')) {
+      throw new Error('execCommand copy failed');
+    }
+  } finally {
+    document.removeEventListener('copy', handleCopy);
+  }
+};
 
 const EmotionStatistics = ({ selectedEmotions, remoteUsers, myUserId }) => {
   const calculateStatistics = () => {
@@ -62,6 +97,25 @@ const EmotionStatistics = ({ selectedEmotions, remoteUsers, myUserId }) => {
 
   const stats = calculateStatistics();
 
+  const [copyStatus, setCopyStatus] = useState('idle'); // idle | copied | error
+  const resetTimerRef = useRef(null);
+
+  useEffect(() => () => clearTimeout(resetTimerRef.current), []);
+
+  const summaryText = `平均エネルギー: ${stats.avgEnergy} (標準偏差: ${stats.stdDevEnergy}) / 平均快適度: ${stats.avgPleasantness} (標準偏差: ${stats.stdDevPleasantness})`;
+
+  const handleCopy = async () => {
+    try {
+      await copyRichText(`<b>${escapeHtml(summaryText)}</b>`, summaryText);
+      setCopyStatus('copied');
+    } catch (error) {
+      console.error('クリップボードへのコピーに失敗しました:', error);
+      setCopyStatus('error');
+    }
+    clearTimeout(resetTimerRef.current);
+    resetTimerRef.current = setTimeout(() => setCopyStatus('idle'), 2000);
+  };
+
   // 自分の選択数
   const mySelectionsCount = selectedEmotions.length;
 
@@ -77,7 +131,18 @@ const EmotionStatistics = ({ selectedEmotions, remoteUsers, myUserId }) => {
       <div>
         <strong>チーム統計</strong> (全{stats.totalCount}選択中)
       </div>
-      <div className="mt-4 font-bold">平均エネルギー: {stats.avgEnergy} (標準偏差: {stats.stdDevEnergy}) / 平均快適度: {stats.avgPleasantness} (標準偏差: {stats.stdDevPleasantness})</div>
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        <div className="font-bold">{summaryText}</div>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="inline-flex items-center gap-1 px-2 py-1 text-sm border border-gray-300 rounded bg-white text-gray-700 hover:bg-gray-100 transition-colors"
+          title="書式付きでコピー"
+        >
+          {copyStatus === 'copied' ? <Check size={16} /> : <Copy size={16} />}
+          {copyStatus === 'copied' ? 'コピーしました' : copyStatus === 'error' ? 'コピー失敗' : 'コピー'}
+        </button>
+      </div>
     </div>
   );
 };
