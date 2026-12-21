@@ -44,7 +44,7 @@ npm run dev
 
 `http://localhost:3000` で開きます。
 
-退避時にエントリの `index.html` がこのディレクトリから外れているため、そのままでは `npm run dev` / `npm run build` は動きません。動かす場合は、`public/index.html` をこのディレクトリ直下へコピーし、`<div id="root"></div>` の後に `<script type="module" src="/src/index.jsx"></script>` を追加してください。
+ビルドは `npm run build` で行い、`dist/` に出力されます。
 
 ## デプロイ
 
